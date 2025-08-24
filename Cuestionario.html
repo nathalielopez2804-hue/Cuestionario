@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario de Informática Educativa</title>
+    <!-- Include Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the Inter font and overall theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #004577; /* Color de fondo original */
+            color: #f4bd0b; /* Color de texto principal original */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        /* Styles for the main quiz container */
+        #quiz-container {
+            background-color: #004577; /* Mismo color de fondo para el contenedor principal */
+            border-color: #f4bd0b; /* Borde con el color de acento */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2); /* Sombra para profundidad */
+        }
+        /* Text colors for headings and paragraphs within the quiz */
+        #quiz-container h1, #quiz-container h2, #quiz-container p {
+            color: #f4bd0b; /* Color de texto original para títulos y párrafos */
+        }
+        /* Feedback text colors */
+        #feedback-text.text-green-600 {
+            color: #4CAF50; /* Verde vibrante para correcto */
+        }
+        #feedback-text.text-red-600 {
+            color: #FF5733; /* Rojo vibrante para incorrecto */
+        }
+        /* Styling for option buttons */
+        #options-container button {
+            background-color: #0066A3; /* Azul ligeramente más claro para las opciones */
+            color: #f4bd0b; /* Texto de opción en amarillo */
+            border-color: #f4bd0b;
+            transition: all 0.2s ease-in-out; /* Transiciones suaves */
+        }
+        #options-container button:hover {
+            background-color: #007AB8; /* Hover de opción */
+            transform: translateY(-2px); /* Ligero levantamiento al pasar el ratón */
+        }
+        /* Selected option styles */
+        #options-container button.selected {
+             background-color: #008CFF; /* Azul para opción seleccionada (general) */
+             border-color: #f4bd0b;
+             color: white;
+        }
+        /* Correct option style */
+        #options-container button.correct {
+            background-color: #4CAF50; /* Verde para opción correcta */
+            border-color: #f4bd0b;
+            color: white;
+        }
+        /* Incorrect option style */
+        #options-container button.incorrect {
+            background-color: #FF5733; /* Rojo para opción incorrecta */
+            border-color: #f4bd0b;
+            color: white;
+        }
+        /* Navigation buttons */
+        #prev-btn, #next-btn {
+            background-color: #f4bd0b; /* Color de acento para los botones de navegación */
+            color: #004577; /* Texto de los botones de navegación en azul */
+            transition: all 0.2s ease-in-out;
+        }
+        #prev-btn:hover, #next-btn:hover {
+            background-color: #e0ac0a; /* Hover para los botones de navegación */
+            transform: translateY(-2px);
+        }
+        #prev-btn:disabled, #next-btn:disabled {
+            background-color: #a0a0a0; /* Color para botones deshabilitados */
+            color: #ffffff;
+            cursor: not-allowed;
+            transform: none;
+        }
+        /* Restart button styling */
+        #restart-btn {
+            background-color: #4CAF50; /* Botón de reiniciar en verde */
+            color: white;
+            transition: all 0.2s ease-in-out;
+        }
+        #restart-btn:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+        /* Custom modal styling */
+        #custom-modal .bg-modal-overlay {
+            background-color: rgba(0, 0, 0, 0.7); /* Fondo oscuro semitransparente para el modal */
+        }
+        #custom-modal .modal-content {
+            background-color: #004577; /* Fondo del modal personalizado */
+            border-color: #f4bd0b; /* Borde del modal con color de acento */
+        }
+        #custom-modal .modal-ok-btn {
+            background-color: #f4bd0b; /* Botón OK del modal */
+            color: #004577; /* Texto del botón OK en azul */
+            transition: all 0.2s ease-in-out;
+        }
+        #custom-modal .modal-ok-btn:hover {
+            background-color: #e0ac0a;
+            transform: translateY(-1px);
+        }
+        #custom-modal p {
+            color: #f4bd0b; /* Texto del modal */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="quiz-container" class="border-2 rounded-xl shadow-lg w-full max-w-lg p-6">
+        <h1 class="text-4xl font-extrabold mb-8 text-center text-f4bd0b">Cuestionario Interactivo</h1>
+
+        <div id="question-display" class="mb-8 px-2">
+            <p id="question-text" class="text-2xl font-semibold mb-6 text-f4bd0b leading-relaxed"></p>
+            <div id="options-container" class="space-y-4">
+                <!-- Options will be loaded here -->
+            </div>
+        </div>
+
+        <div id="feedback-container" class="text-center mb-6 min-h-[40px] px-2">
+            <p id="feedback-text" class="text-xl font-medium"></p>
+        </div>
+
+        <div class="flex justify-between items-center px-2 pb-4">
+            <button id="prev-btn" class="py-2 px-8 rounded-full font-bold uppercase text-sm tracking-wider shadow-lg" disabled>
+                Anterior
+            </button>
+            <span id="question-counter" class="text-lg font-medium text-f4bd0b"></span>
+            <button id="next-btn" class="py-2 px-8 rounded-full font-bold uppercase text-sm tracking-wider shadow-lg">
+                Siguiente
+            </button>
+        </div>
+
+        <div id="result-container" class="hidden mt-10 text-center px-2 pb-4">
+            <h2 class="text-3xl font-bold mb-4 text-f4bd0b">¡Cuestionario Completado! 🥳</h2>
+            <p class="text-2xl text-f4bd0b">Tu puntuación final es: <span id="final-score" class="font-extrabold text-f4bd0b"></span></p>
+            <button id="restart-btn" class="mt-8 py-3 px-10 rounded-full font-bold uppercase text-base tracking-wider shadow-lg">
+                Reiniciar Cuestionario
+            </button>
+        </div>
+
+         <!-- Custom Modal for Alerts -->
+        <div id="custom-modal" class="hidden fixed inset-0 bg-modal-overlay overflow-y-auto h-full w-full flex items-center justify-center z-50">
+            <div class="modal-content p-8 rounded-xl shadow-2xl text-center max-w-md mx-auto border-2">
+                <p id="modal-message" class="text-xl font-semibold mb-6"></p>
+                <button id="modal-ok-btn" class="modal-ok-btn py-3 px-8 rounded-lg font-bold uppercase text-sm tracking-wider shadow-md">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Array of objects to store the quiz questions
+        const questions = [
+            {
+                question: 'En la estrategia de aprendizaje de Flipped Classroom, ¿Quién es el protagonista del proceso de aprendizaje?',
+                options: ['El estudiante', 'El docente', 'Los apoderados', 'Los recursos digitales'],
+                correctAnswer: 'El estudiante'
+            },
+            {
+                question: '¿Cuál de las siguientes no es un buen consejo para la implementación de tecnología en el aula?',
+                options: ['Se debe usar los recursos digitales como fuente única de aprendizaje', 'El docente debe capacitarse en tecnologías educativas', 'Se debe promover un uso responsable de la tecnología'],
+                correctAnswer: 'Se debe usar los recursos digitales como fuente única de aprendizaje'
+            },
+            {
+                question: '¿Cuál es uno de los retos de la informática educativa?',
+                options: ['La falta de capacitación digital', 'La interfaz de Genially', 'Sillas incómodas en el aula'],
+                correctAnswer: 'La falta de capacitación digital'
+            },
+            {
+                question: '¿Cuál de las siguientes opciones es una ventaja de la informática educativa?',
+                options: ['Puede utilizarse como una herramienta para potenciar el aprendizaje', 'Es más fácil el trabajo', 'Es fácil de implementarse en todas las escuelas'],
+                correctAnswer: 'Puede utilizarse como una herramienta para potenciar el aprendizaje'
+            },
+            {
+                question: '¿Se podría decir que el aprendizaje basado en proyectos se puede implementar en cualquier contexto?',
+                options: ['Sí, con el suficiente apoyo', 'No, el proyecto necesita ser hecho con tecnología avanzada', 'No, no se pueden hacer trabajos colaborativos en el aula'],
+                correctAnswer: 'Sí, con el suficiente apoyo'
+            }
+        ];
+
+        let currentQuestionIndex = 0; // Current question index
+        let score = 0;               // User's score
+        let userAnswers = new Array(questions.length).fill(null); // Stores user answers
+
+        // References to DOM elements
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackText = document.getElementById('feedback-text');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const questionCounter = document.getElementById('question-counter');
+        const quizContainer = document.getElementById('quiz-container'); // Not directly used in JS logic but good to have a ref
+        const questionDisplay = document.getElementById('question-display');
+        const resultContainer = document.getElementById('result-container');
+        const finalScore = document.getElementById('final-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const customModal = document.getElementById('custom-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalOkBtn = document.getElementById('modal-ok-btn');
+
+        /**
+         * Displays a message in a custom modal instead of using alert().
+         * @param {string} message - The message to display.
+         */
+        function showCustomModal(message) {
+            modalMessage.textContent = message;
+            customModal.classList.remove('hidden');
+        }
+
+        /**
+         * Hides the custom modal.
+         */
+        function hideCustomModal() {
+            customModal.classList.add('hidden');
+        }
+
+        // Loads the current question into the interface
+        function loadQuestion() {
+            const currentQuestion = questions[currentQuestionIndex];
+            questionText.textContent = currentQuestion.question;
+            optionsContainer.innerHTML = ''; // Clear previous options
+            feedbackText.textContent = ''; // Clear feedback
+
+            // Create option buttons for each answer
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add(
+                    'w-full', 'py-3', 'px-4', 'border', 'rounded-lg', 'text-left',
+                    'focus:outline-none', 'focus:ring-2', 'focus:ring-f4bd0b',
+                    'transition', 'duration-200', 'ease-in-out', 'hover:bg-007AB8'
+                );
+                button.dataset.option = option;
+                button.addEventListener('click', selectOption);
+                optionsContainer.appendChild(button);
+
+                // If the user has already answered this question, preselect the option and show feedback
+                if (userAnswers[currentQuestionIndex] === option) {
+                    if (option === currentQuestion.correctAnswer) {
+                        button.classList.add('correct');
+                        feedbackText.textContent = '¡Correcto! ✅';
+                        feedbackText.classList.remove('text-red-600');
+                        feedbackText.classList.add('text-green-600');
+                    } else {
+                        button.classList.add('incorrect');
+                        feedbackText.textContent = `Incorrecto. La respuesta correcta era: "${currentQuestion.correctAnswer}" ❌`;
+                        feedbackText.classList.remove('text-green-600');
+                        feedbackText.classList.add('text-red-600');
+                    }
+                    disableOptions(); // Disable options after answering
+                } else if (userAnswers[currentQuestionIndex] !== null) {
+                    // If an answer was previously selected (but not the current one) and it's not the correct one,
+                    // mark the previously selected as incorrect and correct one as correct
+                    if (button.dataset.option === currentQuestion.correctAnswer) {
+                        button.classList.add('correct');
+                    }
+                }
+            });
+
+            // Update question counter
+            questionCounter.textContent = `Pregunta ${currentQuestionIndex + 1} de ${questions.length}`;
+
+            // Enable/disable navigation buttons
+            prevBtn.disabled = currentQuestionIndex === 0;
+            // Next button is disabled if the current question hasn't been answered yet,
+            // unless it's the last question (in which case it becomes the "Show Results" button)
+            nextBtn.disabled = userAnswers[currentQuestionIndex] === null && currentQuestionIndex < questions.length - 1;
+        }
+
+        /**
+         * Disables all option buttons for the current question.
+         */
+        function disableOptions() {
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+                button.classList.remove('hover:bg-007AB8'); // Remove hover effect
+                button.classList.remove('focus:ring-f4bd0b'); // Remove focus ring
+            });
+        }
+
+        /**
+         * Handles the user's option selection.
+         * @param {Event} event - The click event.
+         */
+        function selectOption(event) {
+            const selectedOption = event.target.dataset.option;
+            const currentQuestion = questions[currentQuestionIndex];
+
+            // If an answer is already recorded for this question, do nothing
+            if (userAnswers[currentQuestionIndex] !== null) {
+                return;
+            }
+
+            // Store the user's answer
+            userAnswers[currentQuestionIndex] = selectedOption;
+
+            // Mark the selected option and provide visual feedback
+            Array.from(optionsContainer.children).forEach(button => {
+                button.classList.remove('selected', 'correct', 'incorrect'); // Clear previous styles
+
+                if (button.dataset.option === selectedOption) {
+                    if (selectedOption === currentQuestion.correctAnswer) {
+                        button.classList.add('correct');
+                        feedbackText.textContent = '¡Correcto! ✅';
+                        feedbackText.classList.remove('text-red-600');
+                        feedbackText.classList.add('text-green-600');
+                        score++; // Increment score
+                    } else {
+                        button.classList.add('incorrect');
+                        feedbackText.textContent = `Incorrecto. La respuesta correcta era: "${currentQuestion.correctAnswer}" ❌`;
+                        feedbackText.classList.remove('text-green-600');
+                        feedbackText.classList.add('text-red-600');
+                        // Highlight the correct answer if the selected one was incorrect
+                        Array.from(optionsContainer.children).find(btn => btn.dataset.option === currentQuestion.correctAnswer)?.classList.add('correct');
+                    }
+                }
+            });
+
+            // Disable options to prevent changes after answering
+            disableOptions();
+
+            // Enable the "Next" button if it's not the last question
+            if (currentQuestionIndex < questions.length - 1) {
+                nextBtn.disabled = false;
+            }
+        }
+
+        /**
+         * Displays the final quiz results.
+         */
+        function showResults() {
+            questionDisplay.classList.add('hidden');
+            feedbackText.classList.add('hidden'); // Hide feedback from the last question
+            prevBtn.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            questionCounter.classList.add('hidden');
+
+            resultContainer.classList.remove('hidden');
+            finalScore.textContent = `${score} / ${questions.length}`;
+        }
+
+        /**
+         * Resets the quiz to its initial state.
+         */
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers.fill(null); // Reset all user answers
+
+            questionDisplay.classList.remove('hidden');
+            feedbackText.classList.remove('hidden');
+            prevBtn.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+            questionCounter.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+
+            loadQuestion(); // Load the first question
+        }
+
+        // Event Listeners for navigation buttons
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (userAnswers[currentQuestionIndex] === null) {
+                showCustomModal('Por favor, selecciona una respuesta antes de continuar.');
+                return;
+            }
+
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showResults(); // If it's the last question, show results
+            }
+        });
+
+        restartBtn.addEventListener('click', restartQuiz);
+        modalOkBtn.addEventListener('click', hideCustomModal);
+
+        // Load the first question on start
+        loadQuestion();
+    </script>
+</body>
+</html>
+
